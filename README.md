@@ -1,105 +1,112 @@
-# Healthy Habit Tracker
+# Habit Tracker (Console Project)
 
-A console-based Healthy Habit Tracker application built with Python using Object-Oriented Programming.
+A Python console-based habit tracker with authentication, habit management, and friendship features.
 
-## Features
+## Project Workflow
 
-- **User Management** – Register, login, logout with unique email/username validation and password hashing
-- **Habit Tracking** – Create, view, delete habits with Daily/Weekly/Monthly frequency
-- **Habit Logs** – Log daily completions with optional notes, view history
-- **Analytics** – Completion rate and streak tracking per habit
-- **Friendships** – Add friends and view your friends list
+This application runs in a loop and switches between a guest menu and a logged-in user menu.
 
-## ER Diagram
+### 1) Application Start
 
-```mermaid
-erDiagram
-    USERS {
-        int UserID PK "AUTO_INCREMENT"
-        varchar Username "UNIQUE NOT NULL"
-        varchar Email "UNIQUE NOT NULL"
-        varchar PasswordHash "NOT NULL"
-    }
+- Entry point: `main.py`
+- `main()` creates:
+  - `AuthService` for user/session management
+  - `AuthController` for guest actions (register/login)
+  - `UserController` for logged-in actions (habits/friends/account)
+- The app continuously checks `auth_service.current_user`:
+  - If `None`: show guest menu
+  - Otherwise: show user menu
 
-    HABITS {
-        int HabitID PK "AUTO_INCREMENT"
-        int UserID FK "References Users"
-        varchar HabitName "NOT NULL"
-        varchar Frequency "NOT NULL"
-        boolean CompletionStatus "DEFAULT 0"
-        timestamp CreatedAt "DEFAULT CURRENT_TIMESTAMP"
-    }
+### 2) Guest Flow (Not Logged In)
 
-    HABIT_LOGS {
-        int LogID PK "AUTO_INCREMENT"
-        int HabitID FK "References Habits"
-        date LogDate "NOT NULL"
-        boolean Completed "DEFAULT 0"
-        text Notes "Optional"
-    }
+Handled by `AuthController` + `AuthView`:
 
-    FRIENDSHIPS {
-        int FriendshipID PK "AUTO_INCREMENT"
-        int UserID1 FK "References Users"
-        int UserID2 FK "References Users"
-        timestamp Since "DEFAULT CURRENT_TIMESTAMP"
-    }
+- Register
+  - Collect username, email, password
+  - Call `AuthService.register(...)`
+  - Service validates uniqueness and creates a `User`
+- Login
+  - Collect username and password
+  - Call `AuthService.login(...)`
+  - On success, user becomes `current_user`
+- Exit
 
-    USERS ||--o{ HABITS : "creates"
-    USERS ||--o{ FRIENDSHIPS : "has"
-    HABITS ||--o{ HABIT_LOGS : "tracks"
-```
+### 3) Logged-In Flow
 
-## SQL Schema
+Handled by `UserController`, `FriendshipController`, and `UserView`:
 
-```sql
-CREATE TABLE Users (
-    UserID INT PRIMARY KEY AUTO_INCREMENT,
-    Username VARCHAR(50) UNIQUE NOT NULL,
-    Email VARCHAR(100) UNIQUE NOT NULL,
-    PasswordHash VARCHAR(100) NOT NULL
-);
+- Add Habit
+  - Input habit name + frequency
+  - Validate frequency against `Habit.allowed_frequencies`
+  - Create `Habit` and store in current user's `habits` dict
+- View Habits
+  - `UserView.display_habits(...)` prints tabular habit details
+- Mark Habit Complete
+  - Select habit id and set completion flag
+- Delete Habit
+  - Remove selected habit from current user's habit collection
+- Add Friend
+  - Choose another username
+  - Validate not already friends
+  - Create a `Friendship` object and attach to both users
+- View Friends
+  - Display friend list with friendship start date
+- Delete User
+  - Remove current user from `AuthService.all_users`
+- Logout
+  - Clear current session user and return to guest flow
 
-CREATE TABLE Habits (
-    HabitID INT PRIMARY KEY AUTO_INCREMENT,
-    UserID INT,
-    HabitName VARCHAR(100) NOT NULL,
-    Frequency VARCHAR(20) NOT NULL,
-    CompletionStatus BOOLEAN DEFAULT 0,
-    CreatedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (UserID) REFERENCES Users(UserID)
-);
+## Architecture Overview
 
-CREATE TABLE HabitLogs (
-    LogID INT PRIMARY KEY AUTO_INCREMENT,
-    HabitID INT,
-    LogDate DATE NOT NULL,
-    Completed BOOLEAN DEFAULT 0,
-    Notes TEXT,
-    FOREIGN KEY (HabitID) REFERENCES Habits(HabitID)
-);
+- `controllers/`: Handles user inputs and action routing
+- `services/`: Business logic and session/user store (`AuthService`)
+- `models/`: Core entities (`User`, `Habit`, `Friendship`)
+- `views/`: Console output formatting (menus, listings)
+- `utils/`: Input helpers and validations
+- `src/habit_tracker/`: Older alternate implementation (`server.py` + `tracker.py`)
 
-CREATE TABLE Friendships (
-    FriendshipID INT PRIMARY KEY AUTO_INCREMENT,
-    UserID1 INT,
-    UserID2 INT,
-    Since TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (UserID1) REFERENCES Users(UserID),
-    FOREIGN KEY (UserID2) REFERENCES Users(UserID)
-);
-```
+## OOP Concepts Used In This Project
 
-## How to Run
+### 1) Classes and Objects
 
-```
+- Classes define domain entities: `User`, `Habit`, `Friendship`, plus controller/service/view classes.
+- Runtime objects are created for users, habits, friendships, and app components.
+
+### 2) Encapsulation
+
+- `User` stores password as a private attribute `__password`.
+- Password is accessed/validated through methods (`_encrypt_password`, `check_password`) rather than direct public access.
+- Internal ids use underscore naming like `_user_id`, `_habit_id`, `_friendship_id` to signal protected/internal use.
+
+### 3) Abstraction
+
+- Controllers call service/model methods without exposing low-level internals.
+- Example: `AuthController` uses `AuthService.register/login` and does not manage password encryption directly.
+
+### 4) Composition / Association
+
+- A `User` owns many `Habit` objects (`user.habits`).
+- A `User` is associated with other users through `Friendship` objects (`user.friendships`).
+- Controllers depend on service objects via constructor injection.
+
+### 5) Class Attributes and Class Methods
+
+- Shared class state is used for id counters and constraints:
+  - `User._next_user_id`
+  - `Habit.next_habit_id` (or `_next_habit_id` in alternate module)
+  - `Friendship._next_friendship_id`
+- `@classmethod` factory methods are used for deserialization (`from_dict`) in model classes.
+
+## Notes
+
+- Current data is in-memory in the active flow (`AuthService.all_users`), so restarting the app resets runtime data.
+- Some persistence-related methods are present but currently commented out.
+- There are two model implementations (`models/` and `src/habit_tracker/tracker.py`); the active app flow uses the layered structure from project root (`main.py`).
+
+## How To Run
+
+From the project root:
+
+```bash
 python main.py
-```
-
-## Project Structure
-
-```
-Habit_Tracker/
-├── tracker.py   # OOP classes - User, Habit, HabitLog, Friendship
-├── main.py      # Menu-driven console application
-└── README.md
 ```
