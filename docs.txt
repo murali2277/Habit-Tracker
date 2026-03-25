@@ -1,0 +1,63 @@
+Habit Tracker - OOP Concepts Implemented
+
+1) Class and Object
+- Classes: User, Habit, Friendship, AuthService, AuthController, UserController, FriendshipController, AuthView, UserView.
+- Objects are created in methods like:
+  - AuthService.register() -> User(...)
+  - UserController.add_habit() -> Habit(...)
+  - FriendshipController.add_friend() -> Friendship(...)
+
+2) Encapsulation
+- Private/Protected style attributes are used to protect internal data:
+  - User._user_id
+  - User.__password (name-mangled private)
+  - Habit._habit_id
+  - Habit._user_id
+  - Friendship._friendship_id
+- Controlled access through methods:
+  - User.check_password()
+  - User._encrypt_password()
+  - Habit.mark_complete()
+
+3) Abstraction (hiding internal implementation behind methods)
+- Authentication logic is abstracted inside:
+  - AuthService.register()
+  - AuthService.login()
+  - AuthService.logout()
+  - AuthService.delete_current_user()
+- Data conversion details are abstracted inside:
+  - Habit.to_dict()
+  - Habit.from_dict()
+  - User.to_dict()
+  - User.from_dict()
+- Friendship relation handling is abstracted inside:
+  - Friendship.involves()
+  - Friendship.get_friend()
+
+4) Class Variables and Class Methods
+- Class variables:
+  - Habit.next_habit_id
+  - User._next_user_id
+  - Friendship._next_friendship_id
+  - Habit.allowed_frequencies
+- Class methods:
+  - Habit.from_dict()
+  - User.from_dict()
+
+5) Static Methods
+- AuthView.display_guest_menu()
+- UserView.display_user_menu()
+- UserView.display_habits()
+- UserView.display_friends()
+
+6) Association / Composition between objects
+- User has many Habit objects through User.habits dictionary.
+- User has many Friendship objects through User.friendships list.
+- Friendship connects two User objects (user1, user2).
+- Controllers are associated with AuthService via constructor injection:
+  - AuthController.__init__(auth_service)
+  - UserController.__init__(auth_service)
+  - FriendshipController.__init__(auth_service)
+
+7) Important note
+- Inheritance and runtime polymorphism are not explicitly implemented in the current Habit Tracker code.
